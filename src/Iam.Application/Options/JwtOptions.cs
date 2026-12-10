@@ -20,6 +20,10 @@ public sealed class JwtOptions
     [Range(1, 365)]
     public int RefreshTokenAbsoluteDays { get; init; } = 30;
 
+    /// <summary>Ventana (segundos) en la que reusar un refresh token recién rotado se trata como carrera legítima y no como robo.</summary>
+    [Range(0, 120)]
+    public int RefreshTokenReuseGraceSeconds { get; init; } = 20;
+
     /// <summary>Claves de firma RS256: exactamente una activa (firma); las inactivas solo se publican en el JWKS.</summary>
     public List<SigningKeyOptions> SigningKeys { get; init; } = [];
 }

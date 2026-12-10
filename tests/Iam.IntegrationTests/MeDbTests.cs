@@ -58,9 +58,20 @@ public class MeDbTests(SqlServerApiFactory factory)
         // Control: el token forjado con la clave real es aceptado, así que los rechazos de abajo se deben a lo que cambia.
         var user = await _api.CreateUserAsync();
         var now = DateTime.UtcNow;
-        var token = Forge(factory.SigningKeyPem, "test-key", SecurityAlgorithms.RsaSha256, user.Id, now, now.AddMinutes(5));
+        var token = Forge(factory.SigningKeyPem, "test-key", SecurityAlgorithms.RsaSha256, user.Id, now, now.AddMinutes(5),
+            Iam.Application.Users.SecurityStampClaim.For(user.SecurityStamp));
 
         (await _api.MeAsync(token)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [DbFact]
+    public async Task Me_WithTokenWithoutSstClaim_Returns401()
+    {
+        var user = await _api.CreateUserAsync();
+        var now = DateTime.UtcNow;
+        var token = Forge(factory.SigningKeyPem, "test-key", SecurityAlgorithms.RsaSha256, user.Id, now, now.AddMinutes(5));
+
+        (await _api.MeAsync(token)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
     [DbFact]
@@ -106,23 +117,34 @@ public class MeDbTests(SqlServerApiFactory factory)
         (await _api.MeAsync(token)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
-    private static SecurityTokenDescriptor Descriptor(Guid sub, DateTime now, DateTime exp, SigningCredentials? creds) => new()
+    private static SecurityTokenDescriptor Descriptor(Guid sub, DateTime now, DateTime exp, SigningCredentials? creds, string? sst = null) => new()
     {
         Issuer = "http://localhost",
         Audience = KnownApplications.IamAudience,
         IssuedAt = now,
         NotBefore = now.AddHours(-3) < exp ? now.AddHours(-3) : now,
         Expires = exp,
-        Claims = new Dictionary<string, object> { ["sub"] = sub.ToString(), ["name"] = "Test User" },
+        Claims = Claims(sub, sst),
         SigningCredentials = creds,
         TokenType = "at+jwt",
     };
 
-    private static string Forge(string pem, string kid, string alg, Guid sub, DateTime now, DateTime exp)
+    private static Dictionary<string, object> Claims(Guid sub, string? sst)
+    {
+        var claims = new Dictionary<string, object> { ["sub"] = sub.ToString(), ["name"] = "Test User" };
+        if (sst is not null)
+        {
+            claims["sst"] = sst;
+        }
+
+        return claims;
+    }
+
+    private static string Forge(string pem, string kid, string alg, Guid sub, DateTime now, DateTime exp, string? sst = null)
     {
         var rsa = RSA.Create();
         rsa.ImportFromPem(pem);
         var creds = new SigningCredentials(new RsaSecurityKey(rsa) { KeyId = kid }, alg);
-        return new JsonWebTokenHandler().CreateToken(Descriptor(sub, now, exp, creds));
+        return new JsonWebTokenHandler().CreateToken(Descriptor(sub, now, exp, creds, sst));
     }
 }

@@ -14,6 +14,7 @@ public class IamDbContext(DbContextOptions<IamDbContext> options)
     public DbSet<ClientApplication> ClientApplications => Set<ClientApplication>();
     public DbSet<Permission> Permissions => Set<Permission>();
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

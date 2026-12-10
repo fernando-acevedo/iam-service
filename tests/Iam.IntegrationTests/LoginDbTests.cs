@@ -24,6 +24,8 @@ public class LoginDbTests(SqlServerApiFactory factory)
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
         body.GetProperty("tokenType").GetString().ShouldBe("Bearer");
+        body.GetProperty("refreshToken").GetString().ShouldNotBeNullOrEmpty();
+        body.GetProperty("refreshTokenExpiresAt").GetDateTimeOffset().ShouldBeGreaterThan(DateTimeOffset.UtcNow);
         var jwt = new JsonWebToken(body.GetProperty("accessToken").GetString()!);
 
         jwt.Issuer.ShouldBe("http://localhost");

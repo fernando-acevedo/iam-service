@@ -32,25 +32,44 @@ public static class SessionValidator
 
         var cache = services.GetRequiredService<IMemoryCache>();
         var key = SessionCacheKeys.For(userId);
-        if (cache.TryGetValue(key, out _))
+        var tokenStamp = context.Principal?.FindFirst(SecurityStampClaim.Name)?.Value;
+        if (tokenStamp is null)
         {
+            // sst es obligatorio: un access token sin huella del stamp no puede revocarse y se rechaza.
+            Fail(context);
+            return;
+        }
+
+        if (cache.TryGetValue(key, out string? cachedStamp))
+        {
+            if (tokenStamp != cachedStamp)
+            {
+                Fail(context);
+            }
+
             return;
         }
 
         var db = services.GetRequiredService<IIamDbContext>();
         var now = services.GetRequiredService<TimeProvider>().GetUtcNow();
-        var valid = await db.Users.AsNoTracking()
-            .AnyAsync(u => u.Id == userId && u.IsActive && (u.LockoutEnd == null || u.LockoutEnd <= now), http.RequestAborted);
-        if (!valid)
+        var row = await db.Users.AsNoTracking()
+            .Where(u => u.Id == userId && u.IsActive && (u.LockoutEnd == null || u.LockoutEnd <= now))
+            .Select(u => new { u.SecurityStamp })
+            .FirstOrDefaultAsync(http.RequestAborted);
+        var currentStamp = SecurityStampClaim.For(row?.SecurityStamp);
+        if (row is null || tokenStamp != currentStamp)
         {
             Fail(context);
             return;
         }
 
+        // Carrera conocida y aceptada: si una revocación ocurre entre la lectura de arriba y este Set, se puede cachear el stamp viejo.
+        // La ventana máxima es el TTL de la caché (30 s por defecto), tras el cual se relee de la base. Se elige esto en lugar de un
+        // "version check" extra por simplicidad.
         var seconds = services.GetRequiredService<IConfiguration>().GetValue(CacheSecondsKey, DefaultCacheSeconds);
         if (seconds > 0)
         {
-            cache.Set(key, true, TimeSpan.FromSeconds(seconds));
+            cache.Set(key, currentStamp, TimeSpan.FromSeconds(seconds));
         }
     }
 

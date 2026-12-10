@@ -32,7 +32,12 @@ public static class ApplicationExtensions
     {
         services.AddScoped<RegisterUser>();
         services.AddScoped<LoginUser>();
+        services.AddScoped<IRefreshTokenService, RefreshTokenService>();
         services.AddScoped<GetCurrentUser>();
+        services.AddScoped<LogoutAll>();
+        services.AddScoped<ChangePassword>();
+        services.AddScoped<ListUserSessions>();
+        services.AddScoped<RevokeUserSession>();
         services.AddScoped<SessionRevoker>();
         services.AddScoped<UserGuards>();
         services.AddScoped<PrivilegeGuard>();

@@ -1,4 +1,5 @@
 using Iam.Application.Abstractions;
+using Iam.Application.Auth;
 using Iam.Application.Common;
 using Iam.Domain.Constants;
 using Iam.Domain.Entities;
@@ -96,20 +97,24 @@ public sealed class UserGuards(IIamDbContext db)
 }
 
 /// <summary>Punto único de invalidación de sesiones de un usuario.</summary>
-public sealed class SessionRevoker(UserManager<User> users, IMemoryCache cache)
+public sealed class SessionRevoker(UserManager<User> users, IMemoryCache cache, IRefreshTokenService refreshTokens)
 {
-    public async Task RevokeAsync(User user)
+    public async Task RevokeAsync(User user, RefreshTokenRevocationReason reason)
     {
-        await users.UpdateSecurityStampAsync(user);
-        // Fase 3: revocar refresh tokens del usuario
+        // Mismo orden que rotación/ChangePassword: primero el lock del usuario, luego stamp + revocación (atómicos).
+        await refreshTokens.RunUnderUserLockAsync(user.Id, async () =>
+        {
+            await users.UpdateSecurityStampAsync(user);
+            return await refreshTokens.RevokeAllForUserAsync(user.Id, reason);
+        });
         cache.Remove(SessionCacheKeys.For(user.Id));
     }
 
-    public async Task RevokeManyAsync(IEnumerable<User> targets)
+    public async Task RevokeManyAsync(IEnumerable<User> targets, RefreshTokenRevocationReason reason)
     {
         foreach (var user in targets)
         {
-            await RevokeAsync(user);
+            await RevokeAsync(user, reason);
         }
     }
 }
@@ -118,6 +123,19 @@ public sealed class SessionRevoker(UserManager<User> users, IMemoryCache cache)
 public static class SessionCacheKeys
 {
     public static string For(Guid userId) => $"iam:session:{userId:N}";
+}
+
+/// <summary>
+/// Claim "sst" del access token: SHA-256 del SecurityStamp truncado a 96 bits (Base64Url). Un hash sin clave es aceptable porque
+/// el stamp es aleatorio de alta entropía (no adivinable), el hash no permite derivarlo, y su valor solo cambia al revocar sesiones.
+/// </summary>
+public static class SecurityStampClaim
+{
+    public const string Name = "sst";
+
+    public static string For(string? stamp) =>
+        Convert.ToBase64String(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(stamp ?? string.Empty)))[..16]
+            .Replace('+', '-').Replace('/', '_');
 }
 
 public sealed class UserReader(IIamDbContext db, TimeProvider time)

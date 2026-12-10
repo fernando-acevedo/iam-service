@@ -21,6 +21,7 @@ public class IamApiFactory : WebApplicationFactory<Program>
     {
         ["ConnectionStrings:IamDb"] = string.Empty,
         ["Database:MigrateOnStartup"] = "false",
+        ["RefreshTokens:CleanupEnabled"] = "false",
         ["OpenApi:Enabled"] = "true",
         // Jwt ya tiene valores válidos en appsettings.json; se fijan aquí para que el test no dependa de ellos.
         ["Jwt:Issuer"] = "http://localhost",

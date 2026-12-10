@@ -230,6 +230,61 @@
       ],
       "status": "hecho",
       "notes": "14 fixes: anti-escalada, last_superadmin serializado, sesión validada en el IAM; 164 tests x3"
+    },
+    {
+      "id": "IAM-22",
+      "phase": "F3",
+      "title": "Refresh tokens: entidad, servicio de sesiones (emisión, rotación, detección de reuso con gracia, revocación por familia/usuario) y login que los emite",
+      "agent": "backend-dev",
+      "deps": [
+        "IAM-21"
+      ],
+      "status": "hecho",
+      "notes": "RefreshToken + servicio (rotación, reuso con gracia, revocación); login emite refresh; 188 tests"
+    },
+    {
+      "id": "IAM-23",
+      "phase": "F3",
+      "title": "Migración AddRefreshTokens",
+      "agent": "db-migrator",
+      "deps": [
+        "IAM-22"
+      ],
+      "status": "hecho",
+      "notes": "AddRefreshTokens generada y aplicada; 188 tests"
+    },
+    {
+      "id": "IAM-24",
+      "phase": "F3",
+      "title": "Endpoints refresh, logout, logout-all, change-password y sesiones; revocación al desactivar/bloquear/cambiar roles; limpieza de vencidos",
+      "agent": "backend-dev",
+      "deps": [
+        "IAM-23"
+      ],
+      "status": "hecho",
+      "notes": "refresh/logout/logout-all/change-password/sessions/cleanup + claim sst; 202 tests x2"
+    },
+    {
+      "id": "IAM-25",
+      "phase": "F3",
+      "title": "Verificación fase 3: build/tests (test-runner) y review (code-reviewer)",
+      "agent": "test-runner",
+      "deps": [
+        "IAM-24"
+      ],
+      "status": "hecho",
+      "notes": "202 tests OK x3; review: 1 alta (cleanup rompe detección de reuso), 5 medias, 7 bajas -> IAM-26"
+    },
+    {
+      "id": "IAM-26",
+      "phase": "F3",
+      "title": "Fixes del review de fase 3: cleanup por familia, carrera logout/rotación, sst estricto, reuso solo por rotación, lockout no revoca, change-password",
+      "agent": "backend-dev",
+      "deps": [
+        "IAM-25"
+      ],
+      "status": "hecho",
+      "notes": "11 fixes: cleanup por familia, lock por usuario, sst estricto, reuso solo por rotación; 208 tests x2"
     }
   ]
 }

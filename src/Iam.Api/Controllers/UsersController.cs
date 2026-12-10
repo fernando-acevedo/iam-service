@@ -1,5 +1,6 @@
 using Asp.Versioning;
 using Iam.Api.Contracts;
+using Iam.Application.Auth;
 using Iam.Application.Users;
 using Iam.Authorization;
 using Iam.Domain.Constants;
@@ -117,6 +118,30 @@ public sealed class UsersController : AdminControllerBase
     public async Task<IActionResult> Unlock(Guid id, [FromServices] UnlockUser useCase, CancellationToken ct)
     {
         var result = await useCase.ExecuteAsync(id, ct);
+        return result.IsSuccess ? NoContent() : ToProblem(result.Error);
+    }
+
+    [HttpGet("{id:guid}/sessions")]
+    [HasPermission(Permissions.Iam.UsersRead)]
+    [ProducesResponseType<IReadOnlyList<UserSession>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ListSessions(Guid id, [FromServices] ListUserSessions useCase, CancellationToken ct)
+    {
+        var result = await useCase.ExecuteAsync(id, ct);
+        return result.IsSuccess ? Ok(result.Value) : ToProblem(result.Error);
+    }
+
+    [HttpDelete("{id:guid}/sessions/{familyId:guid}")]
+    [HasPermission(Permissions.Iam.UsersManage)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> RevokeSession(Guid id, Guid familyId, [FromServices] RevokeUserSession useCase, CancellationToken ct)
+    {
+        var result = await useCase.ExecuteAsync(id, familyId, ct);
         return result.IsSuccess ? NoContent() : ToProblem(result.Error);
     }
 }

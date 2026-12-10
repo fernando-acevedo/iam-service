@@ -31,6 +31,8 @@ public sealed class AccessTokenIssuer(
             ["name"] = $"{user.FirstName} {user.LastName}".Trim(),
             ["role"] = roles.ToArray(),
         };
+        // Permite a la API del IAM rechazar el token apenas se rota el SecurityStamp (logout-all, cambio de contraseña, etc.).
+        claims[Iam.Application.Users.SecurityStampClaim.Name] = Iam.Application.Users.SecurityStampClaim.For(user.SecurityStamp);
         if (permissions.Count > 0)
         {
             claims["perm"] = permissions.ToArray();

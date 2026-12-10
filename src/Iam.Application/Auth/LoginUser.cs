@@ -13,6 +13,7 @@ public sealed class LoginUser(
     IAccessTokenIssuer issuer,
     IPermissionResolver permissionResolver,
     IPasswordHasher<User> hasher,
+    IRefreshTokenService refreshTokens,
     TimeProvider time,
     ILogger<LoginUser> logger)
 {
@@ -62,7 +63,8 @@ public sealed class LoginUser(
 
         var roles = (await users.GetRolesAsync(user)).ToArray();
         var token = issuer.Issue(user, roles, app, await permissionResolver.GetPermissionsAsync(user.Id, app.Id, ct));
-        return new LoginUserResult(token.Token, token.ExpiresAt, TokenType);
+        var refresh = await refreshTokens.IssueAsync(user, app, command.Ip, command.UserAgent, ct: ct);
+        return new LoginUserResult(token.Token, token.ExpiresAt, refresh.Token, refresh.ExpiresAt, TokenType);
     }
 
     // Ante un conflicto de concurrencia recarga el usuario y reintenta, para que el lockout no se esquive con requests paralelas.

@@ -83,6 +83,12 @@ public class SmokeTests(IamApiFactory factory)
         paths.GetProperty("/api/v1/roles/{id}/permissions").GetProperty("put").GetProperty("responses").TryGetProperty("204", out _).ShouldBeTrue();
         paths.GetProperty("/api/v1/permissions").GetProperty("post").GetProperty("responses").TryGetProperty("201", out _).ShouldBeTrue();
         paths.GetProperty("/api/v1/permissions/{id}").GetProperty("delete").GetProperty("responses").TryGetProperty("409", out _).ShouldBeTrue();
+        paths.GetProperty("/api/v1/auth/refresh").GetProperty("post").GetProperty("responses").TryGetProperty("409", out _).ShouldBeTrue();
+        paths.GetProperty("/api/v1/auth/logout").GetProperty("post").GetProperty("responses").TryGetProperty("204", out _).ShouldBeTrue();
+        paths.GetProperty("/api/v1/auth/logout-all").GetProperty("post").GetProperty("responses").TryGetProperty("401", out _).ShouldBeTrue();
+        paths.GetProperty("/api/v1/auth/change-password").GetProperty("post").GetProperty("responses").TryGetProperty("400", out _).ShouldBeTrue();
+        paths.GetProperty("/api/v1/users/{id}/sessions").GetProperty("get").GetProperty("responses").TryGetProperty("200", out _).ShouldBeTrue();
+        paths.GetProperty("/api/v1/users/{id}/sessions/{familyId}").GetProperty("delete").GetProperty("responses").TryGetProperty("404", out _).ShouldBeTrue();
         paths.GetProperty("/api/v1/applications").GetProperty("get").GetProperty("responses").TryGetProperty("200", out _).ShouldBeTrue();
         paths.GetProperty("/api/v1/applications/{id}").GetProperty("put").GetProperty("responses").TryGetProperty("409", out _).ShouldBeTrue();
     }
@@ -141,5 +147,21 @@ public class SmokeTests(IamApiFactory factory)
         last!.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
         last.Headers.Contains("Retry-After").ShouldBeTrue();
         last.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
+    }
+
+    [Fact]
+    public async Task RefreshEndpoint_ExceedingRateLimit_Returns429()
+    {
+        using var limited = factory.WithWebHostBuilder(b => b.ConfigureAppConfiguration((_, config) =>
+            config.AddInMemoryCollection(new Dictionary<string, string?> { ["RateLimiting:Auth:PermitLimit"] = "2" })));
+        var client = limited.CreateClient();
+
+        HttpResponseMessage? last = null;
+        for (var i = 0; i < 3; i++)
+        {
+            last = await client.PostAsJsonAsync("/api/v1/auth/refresh", new { }, TestContext.Current.CancellationToken);
+        }
+
+        last!.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
     }
 }

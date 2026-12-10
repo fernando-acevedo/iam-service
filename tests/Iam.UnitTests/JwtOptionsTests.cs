@@ -53,4 +53,17 @@ public class JwtOptionsTests
     [InlineData(365)]
     public void RefreshTokenAbsoluteDays_Boundaries_AreValid(int value) =>
         Validate(new JwtOptions { Issuer = "https://iam.test", RefreshTokenAbsoluteDays = value }).ShouldBeEmpty();
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(121)]
+    public void RefreshTokenReuseGraceSeconds_OutOfRange_IsInvalid(int value) =>
+        Validate(new JwtOptions { Issuer = "https://iam.test", RefreshTokenReuseGraceSeconds = value })
+            .ShouldContain(r => r.MemberNames.Contains(nameof(JwtOptions.RefreshTokenReuseGraceSeconds)));
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(120)]
+    public void RefreshTokenReuseGraceSeconds_Boundaries_AreValid(int value) =>
+        Validate(new JwtOptions { Issuer = "https://iam.test", RefreshTokenReuseGraceSeconds = value }).ShouldBeEmpty();
 }

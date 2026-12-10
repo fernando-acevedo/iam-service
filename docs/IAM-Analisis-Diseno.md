@@ -277,6 +277,10 @@ La staleness se mitiga con un TTL corto (15 min). Al cambiar los roles de un usu
 
 **Trade-off explícito:** con JWT validado localmente, **un access token robado vale hasta 15 minutos**. Es el precio de no consultar al IAM en cada request. La denylist lo resuelve, pero obliga a los consumidores a consultarla (Redis compartido o un endpoint de introspección), lo que reintroduce el acoplamiento. Para el MVP alcanza con TTL corto + revocación de refresh tokens, y eso se documenta.
 
+**Notas de revocación:**
+- Revocar una sesión desde admin (`DELETE /users/{id}/sessions/{familyId}`) **no corta el access token vigente en clientes externos** (valen hasta 15 min). En la API del IAM el corte es inmediato solo si se rota el `SecurityStamp` (logout-all, cambio de contraseña, desactivar, cambio de roles): el claim `sst` del access token se compara con el stamp actual y la API rechaza con 401 `session_revoked` los tokens sin `sst` o con un `sst` distinto.
+- El claim `sst` es el SHA-256 del `SecurityStamp` truncado a 96 bits (Base64Url), sin clave. Es aceptable porque el stamp es aleatorio de alta entropía (no adivinable por diccionario), el hash no permite derivarlo, y su valor solo cambia al revocar sesiones.
+
 ### Protección contra ataques comunes
 | Ataque | Mitigación |
 |---|---|

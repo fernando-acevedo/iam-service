@@ -59,7 +59,7 @@ public class HasPermissionDbTests(SqlServerApiFactory factory)
     public async Task And_MissingOne_Gets403()
     {
         var user = await _api.CreateUserAsync();
-        var token = ForgeToken(user.Id, Permissions.Iam.UsersRead);
+        var token = ForgeToken(user, Permissions.Iam.UsersRead);
 
         (await GetAsync("/__test/perm/single", token)).StatusCode.ShouldBe(HttpStatusCode.OK);
         await AssertProblem(await GetAsync("/__test/perm/both", token), HttpStatusCode.Forbidden, "forbidden");
@@ -81,12 +81,12 @@ public class HasPermissionDbTests(SqlServerApiFactory factory)
     }
 
     /// <summary>Token firmado con la clave del host con un conjunto exacto de permisos (audiencia iam).</summary>
-    private string ForgeToken(Guid sub, params string[] perms)
+    private string ForgeToken(Iam.Domain.Entities.User user, params string[] perms)
     {
         using var rsa = System.Security.Cryptography.RSA.Create();
         rsa.ImportFromPem(factory.SigningKeyPem);
         var handler = new Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler();
-        var claims = new Dictionary<string, object> { ["sub"] = sub.ToString(), ["perm"] = perms };
+        var claims = new Dictionary<string, object> { ["sub"] = user.Id.ToString(), ["perm"] = perms, ["sst"] = Iam.Application.Users.SecurityStampClaim.For(user.SecurityStamp) };
         return handler.CreateToken(new SecurityTokenDescriptor
         {
             Issuer = "http://localhost",

@@ -58,7 +58,7 @@ public sealed class SetUserRoles(UserManager<User> users, IIamDbContext db, User
                 return Error.Validation(new Dictionary<string, string[]> { ["roleIds"] = errors });
             }
 
-            await revoker.RevokeAsync(user);
+            await revoker.RevokeAsync(user, RefreshTokenRevocationReason.RolesChanged);
             return true;
         }, ct);
     }

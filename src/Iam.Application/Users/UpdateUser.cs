@@ -33,7 +33,7 @@ public sealed class UpdateUser(UserManager<User> users, UserGuards guards, Sessi
 
             if (deactivating)
             {
-                await revoker.RevokeAsync(user);
+                await revoker.RevokeAsync(user, RefreshTokenRevocationReason.UserDisabled);
             }
 
             return true;

@@ -39,7 +39,7 @@ public class SessionDbTests(SqlServerApiFactory factory)
     }
 
     [DbFact]
-    public async Task LockedUser_ExistingToken_Gets401_AndWorksAgainAfterUnlock()
+    public async Task LockedUser_ExistingToken_Gets401_AndNewLoginWorksAfterUnlock()
     {
         var user = await _api.CreateUserAsync();
         var token = await _api.GetTokenAsync(user.Email!, AuthApi.StrongPassword, "iam");
@@ -50,7 +50,10 @@ public class SessionDbTests(SqlServerApiFactory factory)
         await AssertSessionRevokedAsync(await _api.MeAsync(token));
 
         (await admin.PostAsync($"/api/v1/users/{user.Id}/unlock", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
-        (await _api.MeAsync(token)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        // El bloqueo rota el SecurityStamp: el token anterior no se recupera al desbloquear; hay que volver a iniciar sesión.
+        await AssertSessionRevokedAsync(await _api.MeAsync(token));
+        var fresh = await _api.GetTokenAsync(user.Email!, AuthApi.StrongPassword, "iam");
+        (await _api.MeAsync(fresh)).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     [DbFact]

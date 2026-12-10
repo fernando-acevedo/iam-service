@@ -179,7 +179,7 @@ public sealed class SetRolePermissions(IIamDbContext db, PrivilegeGuard privileg
 
         // Una sola consulta para los usuarios del rol (sin N+1); el stamp se rota por usuario vía el revoker.
         var affected = await db.Users.Where(u => db.UserRoles.Any(ur => ur.RoleId == roleId && ur.UserId == u.Id)).ToListAsync(ct);
-        await revoker.RevokeManyAsync(affected);
+        await revoker.RevokeManyAsync(affected, RefreshTokenRevocationReason.RolesChanged);
         return true;
     }
 }

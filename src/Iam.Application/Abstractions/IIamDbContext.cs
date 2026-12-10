@@ -14,6 +14,7 @@ public interface IIamDbContext
     DbSet<ClientApplication> ClientApplications { get; }
     DbSet<Permission> Permissions { get; }
     DbSet<RolePermission> RolePermissions { get; }
+    DbSet<RefreshToken> RefreshTokens { get; }
 
     DatabaseFacade Database { get; }
 

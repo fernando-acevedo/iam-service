@@ -33,7 +33,7 @@ public sealed class LockUser(UserManager<User> users, UserGuards guards, Session
                 return UserGuards.FromIdentity(set);
             }
 
-            await revoker.RevokeAsync(user);
+            await revoker.RevokeAsync(user, RefreshTokenRevocationReason.UserDisabled);
             return true;
         }, ct);
     }
