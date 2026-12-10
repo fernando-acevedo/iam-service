@@ -66,6 +66,28 @@ public class SmokeTests(IamApiFactory factory)
     }
 
     [Fact]
+    public async Task OpenApiDocument_ListsUsersEndpoints_WithResponseCodes()
+    {
+        var response = await _client.GetAsync("/openapi/v1.json", TestContext.Current.CancellationToken);
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        var paths = doc.RootElement.GetProperty("paths");
+
+        paths.GetProperty("/api/v1/users").GetProperty("post").GetProperty("responses").TryGetProperty("201", out _).ShouldBeTrue();
+        paths.GetProperty("/api/v1/users/{id}").GetProperty("get").GetProperty("responses").TryGetProperty("404", out _).ShouldBeTrue();
+        paths.GetProperty("/api/v1/users/{id}").GetProperty("delete").GetProperty("responses").TryGetProperty("409", out _).ShouldBeTrue();
+        paths.GetProperty("/api/v1/users/{id}/roles").GetProperty("put").GetProperty("responses").TryGetProperty("204", out _).ShouldBeTrue();
+        paths.GetProperty("/api/v1/users/{id}/lock").GetProperty("post").GetProperty("responses").TryGetProperty("409", out _).ShouldBeTrue();
+        paths.GetProperty("/api/v1/users/{id}/unlock").GetProperty("post").GetProperty("responses").TryGetProperty("204", out _).ShouldBeTrue();
+        paths.GetProperty("/api/v1/roles").GetProperty("post").GetProperty("responses").TryGetProperty("201", out _).ShouldBeTrue();
+        paths.GetProperty("/api/v1/roles/{id}").GetProperty("delete").GetProperty("responses").TryGetProperty("409", out _).ShouldBeTrue();
+        paths.GetProperty("/api/v1/roles/{id}/permissions").GetProperty("put").GetProperty("responses").TryGetProperty("204", out _).ShouldBeTrue();
+        paths.GetProperty("/api/v1/permissions").GetProperty("post").GetProperty("responses").TryGetProperty("201", out _).ShouldBeTrue();
+        paths.GetProperty("/api/v1/permissions/{id}").GetProperty("delete").GetProperty("responses").TryGetProperty("409", out _).ShouldBeTrue();
+        paths.GetProperty("/api/v1/applications").GetProperty("get").GetProperty("responses").TryGetProperty("200", out _).ShouldBeTrue();
+        paths.GetProperty("/api/v1/applications/{id}").GetProperty("put").GetProperty("responses").TryGetProperty("409", out _).ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task UnhandledException_Returns500ProblemJson_WithoutInternalDetails()
     {
         var response = await _client.GetAsync("/__test/throw", TestContext.Current.CancellationToken);

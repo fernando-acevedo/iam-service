@@ -29,6 +29,8 @@ public static class DependencyInjection
             options.UseSqlServer(configuration.GetConnectionString("IamDb"), sql => sql.EnableRetryOnFailure()));
         services.AddScoped<IIamDbContext>(sp => sp.GetRequiredService<IamDbContext>());
 
+        services.AddScoped<IPermissionResolver, PermissionResolver>();
+
         services.AddIdentityCore<User>(options =>
             {
                 options.User.RequireUniqueEmail = true;

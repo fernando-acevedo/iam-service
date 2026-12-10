@@ -113,6 +113,28 @@ public sealed class AuthApi(SqlServerApiFactory factory)
         return user;
     }
 
+    /// <summary>
+    /// Crea un rol custom (no SuperAdmin) con exactamente esos permisos y un usuario con ese rol; devuelve su cliente autenticado (app iam).
+    /// </summary>
+    public async Task<(User User, HttpClient Client)> CreateActorAsync(params string[] permissionCodes)
+    {
+        var roleName = "actor-" + Guid.NewGuid().ToString("N")[..12];
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<IamDbContext>();
+            var role = new Role(roleName, null, false, DateTimeOffset.UtcNow);
+            role.NormalizedName = roleName.ToUpperInvariant();
+            db.Roles.Add(role);
+            var permissionIds = await db.Permissions.Where(p => permissionCodes.Contains(p.Code)).Select(p => p.Id).ToListAsync();
+            permissionIds.Count.ShouldBe(permissionCodes.Length);
+            db.RolePermissions.AddRange(permissionIds.Select(id => new RolePermission(role.Id, id)));
+            await db.SaveChangesAsync();
+        }
+
+        var user = await CreateUserAsync(roles: roleName);
+        return (user, AuthenticatedClient(await GetTokenAsync(user.Email!, StrongPassword, "iam")));
+    }
+
     public async Task<User> GetUserAsync(string email)
     {
         await using var scope = factory.Services.CreateAsyncScope();

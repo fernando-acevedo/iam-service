@@ -14,7 +14,7 @@
 | Firma de tokens | **RS256 + JWKS** |
 | Multi-aplicación | **Sí, en el MVP** (ClientApplication, permisos y audience por app) |
 | MFA | **Post-MVP** |
-| Pendiente | Tipo de UI del inventario (afecta refresh token en cookie vs body / BFF) y registro público vs solo admin. Default mientras tanto: refresh token en el body, auto-registro configurable por app (desactivado para `inventory`) |
+| Refresh token | **En el body** de la respuesta de login/refresh (confirmado 2026-12-10). Cookie HttpOnly / BFF se puede agregar después si el inventario es un SPA. Auto-registro configurable por app (desactivado para `inventory`) |
 
 ---
 

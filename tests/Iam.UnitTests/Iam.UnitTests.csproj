@@ -19,6 +19,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Iam.Domain\Iam.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Iam.Authorization\Iam.Authorization.csproj" />
     <ProjectReference Include="..\..\src\Iam.Api\Iam.Api.csproj" />
     <ProjectReference Include="..\..\src\Iam.Application\Iam.Application.csproj" />
     <ProjectReference Include="..\..\src\Iam.Infrastructure\Iam.Infrastructure.csproj" />

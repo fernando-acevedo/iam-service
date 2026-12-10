@@ -33,6 +33,15 @@ public class ClientApplication
     public bool IsActive { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
 
+    public void Update(string name, string audience, bool allowSelfRegistration)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentException.ThrowIfNullOrWhiteSpace(audience);
+        Name = name;
+        Audience = audience;
+        AllowSelfRegistration = allowSelfRegistration;
+    }
+
     public void SetDefaultRole(Guid? roleId) => DefaultRoleId = roleId;
 
     public void Deactivate() => IsActive = false;

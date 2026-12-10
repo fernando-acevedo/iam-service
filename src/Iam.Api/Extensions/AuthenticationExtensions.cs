@@ -1,4 +1,6 @@
+using Iam.Api.Security;
 using Iam.Application.Abstractions;
+using Iam.Authorization;
 using Iam.Application.Options;
 using Iam.Domain.Constants;
 using Iam.Infrastructure.Security;
@@ -18,10 +20,14 @@ public static class AuthenticationExtensions
         // Política global: todo requiere usuario autenticado salvo [AllowAnonymous] / .AllowAnonymous() explícito.
         services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+        services.AddPermissionAuthorization();
+        services.AddProblemDetailsAuthorizationResults();
+        services.AddMemoryCache();
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
             .Configure<ISigningKeyProvider, IOptions<JwtOptions>>((options, keys, jwt) =>
             {
                 options.MapInboundClaims = false;
+                options.Events = new JwtBearerEvents { OnTokenValidated = SessionValidator.ValidateAsync };
                 options.TokenValidationParameters = new TokenValidationParameters
                 {
                     ValidateIssuer = true,

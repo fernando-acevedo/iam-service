@@ -2,11 +2,13 @@ using Iam.Application.Abstractions;
 using Iam.Application.Common;
 using Iam.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
+using Iam.Domain.Constants;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Iam.Application.Auth;
 
-public sealed class RegisterUser(UserManager<User> users, IIamDbContext db, TimeProvider time)
+public sealed class RegisterUser(UserManager<User> users, IIamDbContext db, TimeProvider time, ILogger<RegisterUser> logger)
 {
     public async Task<Result<RegisterUserResult>> ExecuteAsync(RegisterUserCommand command, CancellationToken ct = default)
     {
@@ -33,6 +35,15 @@ public sealed class RegisterUser(UserManager<User> users, IIamDbContext db, Time
         if (app.DefaultRoleId is { } roleId)
         {
             roleName = await db.Roles.AsNoTracking().Where(r => r.Id == roleId).Select(r => r.Name).FirstOrDefaultAsync(ct);
+            // Defensa en profundidad: nunca asignar por auto-registro un rol con permisos iam.* (ni SuperAdmin).
+            var privileged = roleName == SystemRoles.SuperAdmin
+                || await db.RolePermissions.AsNoTracking().AnyAsync(
+                    rp => rp.RoleId == roleId && rp.Permission!.Application!.ClientId == KnownApplications.Iam, ct);
+            if (privileged)
+            {
+                logger.LogError("Default role {RoleId} of application {ClientId} has iam.* permissions; it was not assigned on self-registration", roleId, app.ClientId);
+                roleName = null;
+            }
         }
 
         // Alta + rol por defecto atómicos; la execution strategy (EnableRetryOnFailure) exige envolver la transacción.

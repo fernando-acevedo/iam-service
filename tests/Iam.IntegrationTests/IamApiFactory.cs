@@ -58,6 +58,6 @@ public class IamApiFactory : WebApplicationFactory<Program>
         builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(_overrides));
         builder.ConfigureServices(services =>
             // Controller solo de tests (vive en este ensamblado), para probar el manejo de excepciones.
-            services.AddControllers().AddApplicationPart(typeof(IamApiFactory).Assembly));
+            services.AddControllers().AddApplicationPart(typeof(IamApiFactory).Assembly)); // incluye ThrowingTestController y PermissionTestController
     }
 }

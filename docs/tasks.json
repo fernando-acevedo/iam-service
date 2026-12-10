@@ -153,6 +153,83 @@
       ],
       "status": "hecho",
       "notes": "12 fixes del review aplicados; 76 tests ok"
+    },
+    {
+      "id": "IAM-15",
+      "phase": "F2",
+      "title": "Permisos en el dominio: Permission, RolePermission, seed del catálogo y resolución de permisos por app en login y /me",
+      "agent": "backend-dev",
+      "deps": [
+        "IAM-14"
+      ],
+      "status": "hecho",
+      "notes": "Permission/RolePermission, catálogo + seed, resolver; perm en login y /me"
+    },
+    {
+      "id": "IAM-16",
+      "phase": "F2",
+      "title": "Migración AddPermissions",
+      "agent": "db-migrator",
+      "deps": [
+        "IAM-15"
+      ],
+      "status": "hecho",
+      "notes": "AddPermissions generada y aplicada; tests verdes"
+    },
+    {
+      "id": "IAM-17",
+      "phase": "F2",
+      "title": "Autorización por permiso: [HasPermission], PermissionPolicyProvider + handler, constantes",
+      "agent": "backend-dev",
+      "deps": [
+        "IAM-16"
+      ],
+      "status": "hecho",
+      "notes": "Iam.Authorization ([HasPermission], policy provider, handler), 401/403 problem+json; 107 tests"
+    },
+    {
+      "id": "IAM-18",
+      "phase": "F2",
+      "title": "API admin de usuarios: listado paginado, detalle, alta, edición, baja lógica, roles, lock/unlock (+ tests)",
+      "agent": "backend-dev",
+      "deps": [
+        "IAM-17"
+      ],
+      "status": "hecho",
+      "notes": "UsersController (8 endpoints) + guards last_superadmin/cannot_modify_self; 119 tests"
+    },
+    {
+      "id": "IAM-19",
+      "phase": "F2",
+      "title": "API admin de roles, permisos y aplicaciones: CRUD, asignación de permisos, protecciones de sistema (+ tests)",
+      "agent": "backend-dev",
+      "deps": [
+        "IAM-18"
+      ],
+      "status": "hecho",
+      "notes": "Roles/Permissions/Applications CRUD + protecciones de sistema; 126 tests"
+    },
+    {
+      "id": "IAM-20",
+      "phase": "F2",
+      "title": "Verificación fase 2: build/tests (test-runner) y review (code-reviewer)",
+      "agent": "test-runner",
+      "deps": [
+        "IAM-19"
+      ],
+      "status": "hecho",
+      "notes": "126 tests OK x3 (sin inestables); review: 3 altos (escalada de privilegios), 6 medios, 6 bajos -> IAM-21"
+    },
+    {
+      "id": "IAM-21",
+      "phase": "F2",
+      "title": "Fixes del review de fase 2: anti-escalada de privilegios, last_superadmin serializado, validación de sesión en el IAM, tests 403 completos",
+      "agent": "backend-dev",
+      "deps": [
+        "IAM-20"
+      ],
+      "status": "hecho",
+      "notes": "14 fixes: anti-escalada, last_superadmin serializado, sesión validada en el IAM; 164 tests x3"
     }
   ]
 }

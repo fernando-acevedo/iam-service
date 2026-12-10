@@ -34,3 +34,16 @@ public sealed class DbFactAttribute : FactAttribute
         }
     }
 }
+
+/// <summary>[Theory] que requiere Docker (mismo criterio que <see cref="DbFactAttribute"/>).</summary>
+public sealed class DbTheoryAttribute : TheoryAttribute
+{
+    public DbTheoryAttribute([System.Runtime.CompilerServices.CallerFilePath] string? sourceFilePath = null, [System.Runtime.CompilerServices.CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
+    {
+        if (!DockerSupport.ShouldRun)
+        {
+            Skip = "Docker no disponible: tests de integración con SQL Server saltados (definí CI=true para que fallen).";
+        }
+    }
+}

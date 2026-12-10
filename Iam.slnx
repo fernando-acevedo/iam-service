@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Iam.Api/Iam.Api.csproj" />
     <Project Path="src/Iam.Application/Iam.Application.csproj" />
+    <Project Path="src/Iam.Authorization/Iam.Authorization.csproj" />
     <Project Path="src/Iam.Domain/Iam.Domain.csproj" />
     <Project Path="src/Iam.Infrastructure/Iam.Infrastructure.csproj" />
   </Folder>

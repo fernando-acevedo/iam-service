@@ -53,7 +53,7 @@ public sealed class AuthController : ControllerBase
             return ToProblem(Error.Unauthorized("invalid_token"));
         }
 
-        var result = await useCase.ExecuteAsync(userId, ct);
+        var result = await useCase.ExecuteAsync(userId, User.FindFirstValue("aud"), ct);
         return result.IsSuccess ? Ok(result.Value) : ToProblem(result.Error);
     }
 

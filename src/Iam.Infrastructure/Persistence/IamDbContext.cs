@@ -12,6 +12,8 @@ public class IamDbContext(DbContextOptions<IamDbContext> options)
     public const string Schema = "iam";
 
     public DbSet<ClientApplication> ClientApplications => Set<ClientApplication>();
+    public DbSet<Permission> Permissions => Set<Permission>();
+    public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

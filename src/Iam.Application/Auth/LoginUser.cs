@@ -11,6 +11,7 @@ public sealed class LoginUser(
     UserManager<User> users,
     IIamDbContext db,
     IAccessTokenIssuer issuer,
+    IPermissionResolver permissionResolver,
     IPasswordHasher<User> hasher,
     TimeProvider time,
     ILogger<LoginUser> logger)
@@ -60,7 +61,7 @@ public sealed class LoginUser(
         }
 
         var roles = (await users.GetRolesAsync(user)).ToArray();
-        var token = issuer.Issue(user, roles, app, []);
+        var token = issuer.Issue(user, roles, app, await permissionResolver.GetPermissionsAsync(user.Id, app.Id, ct));
         return new LoginUserResult(token.Token, token.ExpiresAt, TokenType);
     }
 

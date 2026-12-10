@@ -6,6 +6,7 @@ public enum ErrorType
     Unauthorized,
     Forbidden,
     Conflict,
+    NotFound,
 }
 
 /// <summary>Error esperado de un caso de uso. <see cref="Code"/> es estable y apto para clientes (snake_case).</summary>
@@ -18,6 +19,8 @@ public sealed record Error(ErrorType Type, string Code, IReadOnlyDictionary<stri
     public static Error Forbidden(string code) => new(ErrorType.Forbidden, code);
 
     public static Error Conflict(string code) => new(ErrorType.Conflict, code);
+
+    public static Error NotFound(string code) => new(ErrorType.NotFound, code);
 }
 
 public sealed class Result<T>
