@@ -1,0 +1,81 @@
+{
+  "project": "IAM Service",
+  "tasks": [
+    {
+      "id": "IAM-01",
+      "phase": "F0",
+      "title": "Scaffold de la solución .NET 10 (Domain/Application/Infrastructure/Api + tests)",
+      "agent": "backend-dev",
+      "deps": [],
+      "status": "hecho",
+      "notes": "Solución .NET 10 con 4 src + 2 tests (xunit.v3); build 0 warnings, 2 tests ok"
+    },
+    {
+      "id": "IAM-02",
+      "phase": "F0",
+      "title": "Docker Compose con SQL Server + configuración local (appsettings, user-secrets)",
+      "agent": "backend-dev",
+      "deps": [
+        "IAM-01"
+      ],
+      "status": "hecho",
+      "notes": "compose (puerto 14333), settings, user-secrets y options validadas"
+    },
+    {
+      "id": "IAM-03",
+      "phase": "F0",
+      "title": "Transversales de la API: Serilog, ProblemDetails, versionado, OpenAPI+Scalar, health checks",
+      "agent": "backend-dev",
+      "deps": [
+        "IAM-02"
+      ],
+      "status": "hecho",
+      "notes": "Serilog, ProblemDetails, versionado URL, OpenAPI+Scalar, health live/ready, /api/v1/ping"
+    },
+    {
+      "id": "IAM-04",
+      "phase": "F0",
+      "title": "Base de tests: unit + integración con WebApplicationFactory (smoke de health y ProblemDetails)",
+      "agent": "backend-dev",
+      "deps": [
+        "IAM-03"
+      ],
+      "status": "hecho",
+      "notes": "14 tests verdes, TRX en CI"
+    },
+    {
+      "id": "IAM-05",
+      "phase": "F0",
+      "title": "CI en GitHub Actions (build + test) y README inicial",
+      "agent": "backend-dev",
+      "deps": [
+        "IAM-01"
+      ],
+      "status": "hecho",
+      "notes": "ci.yml y README creados; build/test locales ok; TRX pendiente de agregar"
+    },
+    {
+      "id": "IAM-06",
+      "phase": "F0",
+      "title": "Verificación de la fase 0: build/tests (test-runner) y review del diff (code-reviewer)",
+      "agent": "test-runner",
+      "deps": [
+        "IAM-04",
+        "IAM-05"
+      ],
+      "status": "hecho",
+      "notes": "Build y 14 tests OK; review: 4 medios + 4 bajos -> IAM-07"
+    },
+    {
+      "id": "IAM-07",
+      "phase": "F0",
+      "title": "Fixes del review de fase 0 (compose en loopback, gitignore, forwarded headers, guía de signing key, bajos)",
+      "agent": "backend-dev",
+      "deps": [
+        "IAM-06"
+      ],
+      "status": "hecho",
+      "notes": "8 fixes del review aplicados; build Release sin warnings, tests verdes"
+    }
+  ]
+}

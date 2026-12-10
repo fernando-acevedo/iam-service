@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Iam.Api/Iam.Api.csproj" />
+    <Project Path="src/Iam.Application/Iam.Application.csproj" />
+    <Project Path="src/Iam.Domain/Iam.Domain.csproj" />
+    <Project Path="src/Iam.Infrastructure/Iam.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Iam.IntegrationTests/Iam.IntegrationTests.csproj" />
+    <Project Path="tests/Iam.UnitTests/Iam.UnitTests.csproj" />
+  </Folder>
+</Solution>
