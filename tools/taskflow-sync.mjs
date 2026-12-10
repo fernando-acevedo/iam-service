@@ -6,8 +6,8 @@
 //                                                   -> actualiza el estado en tasks.json y sincroniza esa tarea
 //   node tools/taskflow-sync.mjs --dry-run          -> imprime el payload sin mandar nada
 //
-// Requiere TASKFLOW_URL y TASKFLOW_API_KEY en el entorno. El id del proyecto se toma de TASKFLOW_PROJECT o de
-// tools/taskflow.config.json ({ "projectId": "..." }). La key nunca se imprime.
+// URL: TASKFLOW_URL (default http://localhost:5080). Key: tools/taskflow.local.json ({ "apiKey": "tf_..." },
+// gitignoreado) o TASKFLOW_API_KEY. Proyecto: TASKFLOW_PROJECT o tools/taskflow.config.json. La key nunca se imprime.
 // Estados: pendiente | en_progreso | bloqueado | hecho.
 import fs from "node:fs";
 import path from "node:path";
@@ -59,8 +59,10 @@ if (dryRun) {
   process.exit(0);
 }
 
-const url = (process.env.TASKFLOW_URL || "").trim().replace(/\/+$/, "");
-const key = (process.env.TASKFLOW_API_KEY || "").trim();
+const url = (process.env.TASKFLOW_URL || "http://localhost:5080").trim().replace(/\/+$/, "");
+// La key de este proyecto vive en tools/taskflow.local.json (gitignoreado); si no existe, se usa TASKFLOW_API_KEY.
+const localFile = path.join(root, "tools", "taskflow.local.json");
+const key = ((fs.existsSync(localFile) && JSON.parse(fs.readFileSync(localFile, "utf8")).apiKey) || process.env.TASKFLOW_API_KEY || "").trim();
 let project = (process.env.TASKFLOW_PROJECT || "").trim();
 if (!project && fs.existsSync(configFile)) project = JSON.parse(fs.readFileSync(configFile, "utf8")).projectId || "";
 if (!url || !key || !project) fail("Faltan TASKFLOW_URL, TASKFLOW_API_KEY o el projectId (tools/taskflow.config.json)");
