@@ -1,6 +1,6 @@
 # IAM Service
 
-[![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/ci.yml)
+[![CI](https://github.com/fernando-acevedo/iam-service/actions/workflows/ci.yml/badge.svg)](https://github.com/fernando-acevedo/iam-service/actions/workflows/ci.yml)
 
 Microservicio de autenticación y autorización: JWT RS256 con JWKS, refresh tokens con rotación, RBAC con permisos granulares y soporte multi-aplicación.
 
