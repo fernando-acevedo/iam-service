@@ -39,7 +39,10 @@ public class PermissionsDbTests(SqlServerApiFactory factory)
             where r.Name == role
             select p.Code).ToListAsync(ct)).Order().ToArray();
 
-        (await For(SystemRoles.SuperAdmin)).ShouldBe(IamCodes);
+        // Invariante: SuperAdmin tiene todos los iam.* que existan (el catálogo más los creados por API en otros tests).
+        var allIamCodes = codes.Where(c => c.StartsWith("iam.", StringComparison.Ordinal)).Order().ToArray();
+        IamCodes.ShouldBeSubsetOf(allIamCodes);
+        (await For(SystemRoles.SuperAdmin)).ShouldBe(allIamCodes);
         (await For(SystemRoles.InventoryManager)).ShouldBe(
             Permissions.Catalog.Where(p => p.ApplicationClientId == "inventory").Select(p => p.Code).Order().ToArray());
         (await For(SystemRoles.InventoryViewer)).ShouldBe([Permissions.Inventory.ItemsRead, Permissions.Inventory.ReportsRead]);
@@ -51,8 +54,8 @@ public class PermissionsDbTests(SqlServerApiFactory factory)
         var token = await _api.GetTokenAsync(SqlServerApiFactory.AdminEmail, SqlServerApiFactory.AdminPassword, "iam");
 
         var perms = PermClaim(token);
-        perms.ShouldBe(IamCodes);
-        perms.ShouldNotContain(p => p.StartsWith("inventory."));
+        IamCodes.ShouldBeSubsetOf(perms);
+        perms.ShouldAllBe(p => p.StartsWith("iam."));
     }
 
     [DbFact]
@@ -76,6 +79,8 @@ public class PermissionsDbTests(SqlServerApiFactory factory)
 
         response.EnsureSuccessStatusCode();
         var body = await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
-        body.GetProperty("permissions").EnumerateArray().Select(p => p.GetString()!).Order().ToArray().ShouldBe(IamCodes);
+        var permissions = body.GetProperty("permissions").EnumerateArray().Select(p => p.GetString()!).ToArray();
+        IamCodes.ShouldBeSubsetOf(permissions);
+        permissions.ShouldAllBe(p => p.StartsWith("iam."));
     }
 }
