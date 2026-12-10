@@ -12,10 +12,6 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddIamOptions(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddOptions<JwtOptions>()
-            .Bind(configuration.GetSection(JwtOptions.SectionName))
-            .ValidateDataAnnotations()
-            .ValidateOnStart();
         services.AddOptions<DatabaseOptions>()
             .Bind(configuration.GetSection(DatabaseOptions.SectionName))
             .ValidateDataAnnotations()
@@ -23,8 +19,13 @@ public static class ServiceCollectionExtensions
         return services;
     }
 
-    public static IServiceCollection AddIamForwardedHeaders(this IServiceCollection services)
+    public static IServiceCollection AddIamForwardedHeaders(this IServiceCollection services, IConfiguration configuration)
     {
+        if (!configuration.GetValue<bool>("ForwardedHeaders:Enabled"))
+        {
+            return services;
+        }
+
         services.Configure<ForwardedHeadersOptions>(options =>
         {
             options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;

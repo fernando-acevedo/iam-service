@@ -76,6 +76,83 @@
       ],
       "status": "hecho",
       "notes": "8 fixes del review aplicados; build Release sin warnings, tests verdes"
+    },
+    {
+      "id": "IAM-08",
+      "phase": "F1",
+      "title": "Dominio + persistencia: User, Role, ClientApplication, IamDbContext (Identity), seed de apps/roles/admin",
+      "agent": "backend-dev",
+      "deps": [
+        "IAM-07"
+      ],
+      "status": "hecho",
+      "notes": "Dominio, IamDbContext (esquema iam), Identity, seed idempotente; 19 tests ok"
+    },
+    {
+      "id": "IAM-09",
+      "phase": "F1",
+      "title": "Migración inicial EF Core (InitialIdentity)",
+      "agent": "db-migrator",
+      "deps": [
+        "IAM-08"
+      ],
+      "status": "hecho",
+      "notes": "InitialCreate aplicada en SQL Server local (esquema iam, 8 tablas); user-secrets configurados"
+    },
+    {
+      "id": "IAM-10",
+      "phase": "F1",
+      "title": "Claves RSA + emisión de JWT RS256 (JsonWebTokenHandler) + JWKS y openid-configuration",
+      "agent": "backend-dev",
+      "deps": [
+        "IAM-09"
+      ],
+      "status": "hecho",
+      "notes": "RS256 + JWKS + openid-configuration, JwtBearer propio; 31 tests ok"
+    },
+    {
+      "id": "IAM-11",
+      "phase": "F1",
+      "title": "Endpoints de auth: register (por app), login (clientId→audience, lockout, 401 genérico), /me; JwtBearer propio",
+      "agent": "backend-dev",
+      "deps": [
+        "IAM-10"
+      ],
+      "status": "hecho",
+      "notes": "register/login/me, fallback authz, rate limit, issuer URL absoluta; 48 tests ok"
+    },
+    {
+      "id": "IAM-12",
+      "phase": "F1",
+      "title": "Tests de integración con Testcontainers SQL Server: register/login/me/JWKS/lockout/audience",
+      "agent": "backend-dev",
+      "deps": [
+        "IAM-11"
+      ],
+      "status": "hecho",
+      "notes": "23 tests contra SQL Server (Testcontainers); suite 71 verde en ~31s"
+    },
+    {
+      "id": "IAM-13",
+      "phase": "F1",
+      "title": "Verificación fase 1: build/tests (test-runner) y review (code-reviewer)",
+      "agent": "test-runner",
+      "deps": [
+        "IAM-12"
+      ],
+      "status": "hecho",
+      "notes": "71 tests OK (23 DB), 0 vulnerables; review: 0 altos, 8 medios, 7 bajos -> IAM-14"
+    },
+    {
+      "id": "IAM-14",
+      "phase": "F1",
+      "title": "Fixes del review de fase 1 (lockout concurrente, registro transaccional, HS/RS test, forwarded headers, issuer, clave activa privada, bajos)",
+      "agent": "backend-dev",
+      "deps": [
+        "IAM-13"
+      ],
+      "status": "hecho",
+      "notes": "12 fixes del review aplicados; 76 tests ok"
     }
   ]
 }

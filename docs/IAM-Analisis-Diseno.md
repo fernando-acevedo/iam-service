@@ -281,7 +281,7 @@ La staleness se mitiga con un TTL corto (15 min). Al cambiar los roles de un usu
 | Ataque | Mitigación |
 |---|---|
 | Fuerza bruta / credential stuffing | Lockout de Identity (5 intentos → 15 min) + **rate limiting** nativo (`Microsoft.AspNetCore.RateLimiting`) por IP en `/auth/*` (p. ej. 10/min) |
-| Enumeración de usuarios | Mensaje y código genéricos en login y registro; tiempo de respuesta similar (se hashea igual aunque el usuario no exista) |
+| Enumeración de usuarios | Mensaje y código genéricos en login y registro; tiempo de respuesta similar (se hashea igual aunque el usuario no exista). **Excepción aceptada:** (1) `register` mantiene el `409 email_already_registered` (el auto-registro está desactivado por defecto en las apps de negocio); (2) en login queda un residual de enumeración por tiempo (el `UPDATE` del contador de fallos solo ocurre si el usuario existe). Mitigación: rate limit en `/auth/*` + lockout de Identity |
 | Replay del refresh token | Rotación + detección de reutilización |
 | Replay del access token | TTL corto, validación de `exp`/`nbf`, `ClockSkew` reducido (30 s) |
 | Tokens forjados | RS256, `ValidAlgorithms = [RS256]` (bloquea `alg=none` y la confusión HS/RS), validación de `iss`/`aud`/firma |

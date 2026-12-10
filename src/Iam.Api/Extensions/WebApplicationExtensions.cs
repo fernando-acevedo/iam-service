@@ -10,7 +10,10 @@ public static class WebApplicationExtensions
     public static WebApplication UseIamPipeline(this WebApplication app)
     {
         // Debe ir primero: restaura esquema/IP originales del cliente antes de HSTS y redirección HTTPS.
-        app.UseForwardedHeaders();
+        if (app.Configuration.GetValue<bool>("ForwardedHeaders:Enabled"))
+        {
+            app.UseForwardedHeaders();
+        }
 
         app.UseExceptionHandler();
         app.UseStatusCodePages();
@@ -23,6 +26,9 @@ public static class WebApplicationExtensions
         }
 
         app.UseSerilogRequestLogging();
+        app.UseRateLimiter();
+        app.UseAuthentication();
+        app.UseAuthorization();
         return app;
     }
 
@@ -44,8 +50,8 @@ public static class WebApplicationExtensions
         var exposeDocs = app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("OpenApi:Enabled");
         if (exposeDocs)
         {
-            app.MapOpenApi();
-            app.MapScalarApiReference("/scalar", options => options.WithTitle("IAM Service API"));
+            app.MapOpenApi().AllowAnonymous();
+            app.MapScalarApiReference("/scalar", options => options.WithTitle("IAM Service API")).AllowAnonymous();
         }
 
         return app;

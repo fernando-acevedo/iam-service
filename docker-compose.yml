@@ -4,7 +4,8 @@
 #   1. cp .env.example .env   (y editá MSSQL_SA_PASSWORD: >= 8 chars, mayúsculas, minúsculas, dígitos y símbolos)
 #   2. docker compose up -d   (esperá a que el healthcheck esté "healthy": docker compose ps)
 #   3. cd src/Iam.Api
-#      dotnet user-secrets set "ConnectionStrings:IamDb" "Server=localhost,14333;Database=IamDb;User Id=sa;Password=<tu password>;TrustServerCertificate=True"
+#      dotnet user-secrets set "ConnectionStrings:IamDb" "Server=127.0.0.1,14333;Database=IamDb;User Id=sa;Password=<tu password>;TrustServerCertificate=True"
+#      dotnet user-secrets set "Seed:AdminPassword" "<password admin, >= 10 chars>" --project src/Iam.Api
 #   4. dotnet run --project src/Iam.Api   (en Development aplica migraciones al arrancar)
 #   Reset total: docker compose down -v
 services:

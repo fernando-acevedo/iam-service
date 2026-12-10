@@ -31,7 +31,10 @@ Requisitos: SDK de .NET 10+ y Docker.
 ```bash
 cp .env.example .env
 docker compose up -d
+# Server=127.0.0.1,14333;... (usar 127.0.0.1: "localhost" puede resolver a ::1 y dar timeout)
 dotnet user-secrets set "ConnectionStrings:IamDb" "..." --project src/Iam.Api
+# Clave RSA de firma JWT (2048, PKCS#8) generada y guardada en user-secrets sin imprimirla:
+node tools/new-signing-key.mjs
 dotnet build
 dotnet test
 dotnet run --project src/Iam.Api
@@ -40,6 +43,12 @@ dotnet run --project src/Iam.Api
 ## Notas de configuración
 
 - `OpenApi:Enabled` (expone `/openapi` y `/scalar` fuera de Development) no debe activarse en producción.
+- `Jwt:Issuer` es obligatorio en cada entorno (sin valor el arranque falla).
+- `ForwardedHeaders:Enabled` (default `false`): en Azure App Service se activa con esa setting (`ForwardedHeaders__Enabled=true`), porque el front-end de Azure es el único origen del tráfico y sus cabeceras `X-Forwarded-*` son confiables. Sin ella, la partición por IP del rate limit usa la IP de la conexión.
+
+## Decisiones de diseño
+
+- Impurezas deliberadas: `Domain` usa los tipos de ASP.NET Core Identity y `Application` referencia EF Core (`IIamDbContext` expone `DbSet`).
 
 ## Documentación
 

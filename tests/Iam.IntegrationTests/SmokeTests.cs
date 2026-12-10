@@ -1,9 +1,12 @@
 using System.Net;
+using System.Net.Http.Json;
+using Microsoft.Extensions.Configuration;
 using System.Text.Json;
 using Shouldly;
 
 namespace Iam.IntegrationTests;
 
+[Collection("api")]
 public class SmokeTests(IamApiFactory factory)
 {
     private readonly HttpClient _client = factory.CreateClient();
@@ -39,11 +42,12 @@ public class SmokeTests(IamApiFactory factory)
     }
 
     [Fact]
-    public async Task UnknownRoute_Returns404ProblemJson_WithTraceId()
+    public async Task UnknownRoute_Anonymous_Returns401ProblemJson_WithTraceId()
     {
+        // Con FallbackPolicy = RequireAuthenticatedUser, una ruta inexistente sin token responde 401 (no revela qué rutas existen).
         var response = await _client.GetAsync("/no-such-route", TestContext.Current.CancellationToken);
 
-        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         response.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         doc.RootElement.TryGetProperty("traceId", out var traceId).ShouldBeTrue();
@@ -75,5 +79,45 @@ public class SmokeTests(IamApiFactory factory)
         using var doc = JsonDocument.Parse(body);
         doc.RootElement.TryGetProperty("traceId", out _).ShouldBeTrue();
         doc.RootElement.TryGetProperty("detail", out _).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Me_WithoutToken_Returns401ProblemJson()
+    {
+        var response = await _client.GetAsync("/api/v1/auth/me", TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        response.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
+    }
+
+    [Fact]
+    public async Task Login_WithInvalidBody_Returns400_WithoutTouchingDatabase()
+    {
+        var response = await _client.PostAsJsonAsync("/api/v1/auth/login", new { email = "not-an-email" }, TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        doc.RootElement.GetProperty("code").GetString().ShouldBe("validation_failed");
+        var errors = doc.RootElement.GetProperty("errors");
+        errors.TryGetProperty("password", out _).ShouldBeTrue();
+        errors.TryGetProperty("clientId", out _).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task AuthEndpoints_ExceedingRateLimit_Return429_WithRetryAfter()
+    {
+        using var limited = factory.WithWebHostBuilder(b => b.ConfigureAppConfiguration((_, config) =>
+            config.AddInMemoryCollection(new Dictionary<string, string?> { ["RateLimiting:Auth:PermitLimit"] = "2" })));
+        var client = limited.CreateClient();
+
+        HttpResponseMessage? last = null;
+        for (var i = 0; i < 3; i++)
+        {
+            last = await client.PostAsJsonAsync("/api/v1/auth/login", new { }, TestContext.Current.CancellationToken);
+        }
+
+        last!.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+        last.Headers.Contains("Retry-After").ShouldBeTrue();
+        last.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
     }
 }
